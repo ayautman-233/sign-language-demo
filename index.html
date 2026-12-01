@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הדגמה: שיחה אצל הרופא</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Noto+Sans+Arabic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, clear, a working proof at the doctor's
+   IDEA: the conversation screen of the app: signs become a written sentence
+   PICTURE: the camera stage with both hands drawn on it, beside the growing sentence
+   COLOUR and TYPE: sand ground, deep teal stage, coral accent; Heebo + Noto Sans Arabic
+   LAYOUT: stage + conversation side by side, the sign library below in two groups */
+:root{color-scheme:light dark;--bg:light-dark(#FBF3EA,#17110F);--ink:light-dark(#22161A,#F6ECE3);--mute:light-dark(#6E5F60,#B7A8A2);
+ --card:light-dark(#FFFFFF,#231A18);--line:light-dark(#EADCCF,#3A2D29);--teal:#167D74;--teal2:#2BB3A3;--coral:#E8664A;--stage:#0E2E30;--soft:light-dark(#E3F4F1,#123C39)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.08;margin:0 0 8px;font-weight:800;text-wrap:balance}
+h2{font-size:22px;margin:0 0 8px}
+h3{font-size:17px;margin:18px 0 8px;color:var(--mute);font-weight:700}
+.note{color:var(--mute);margin:0;max-width:72ch}
+.note b{color:var(--coral)}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;margin-top:20px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:var(--stage);border-radius:22px;overflow:hidden;aspect-ratio:4/3;box-shadow:0 18px 40px rgba(14,46,48,.25)}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#CFE9E5;text-align:center;padding:24px}
+#empty[hidden]{display:none}
+#chip{position:absolute;top:14px;inset-inline-start:14px;background:rgba(255,255,255,.95);color:#22161A;border-radius:999px;padding:6px 14px;font-weight:700;display:none}
+#count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:120px;font-weight:800;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.5)}
+#status{position:absolute;bottom:12px;inset-inline-end:14px;color:#CFE9E5;font-size:13px}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button,.btn{font:inherit;font-weight:700;font-size:16px;min-height:44px;padding:10px 18px;border-radius:999px;border:2px solid var(--teal);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button.primary{background:var(--teal);color:#fff}
+button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.btn input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+#msg{color:var(--coral);font-weight:500;margin:10px 0 0;min-height:1.5em}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.bub{border-radius:20px;padding:16px 18px;background:var(--soft)}
+.ar{font-family:"Noto Sans Arabic",Heebo,sans-serif;font-weight:700;line-height:1.35;margin:0}
+#arOut{font-size:clamp(26px,3.2vw,36px)}
+.he{margin:6px 0 0;color:var(--mute);font-size:17px}
+.last{font-size:14px;color:var(--mute)}
+.last b{color:var(--ink)}
+.mode{display:inline-flex;border:2px solid var(--teal);border-radius:999px;overflow:hidden}
+.mode button{border:0;border-radius:0;min-height:40px}
+.mode button[aria-pressed=true]{background:var(--teal);color:#fff}
+.train{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.sign{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:5px}
+.sign .ar{font-size:22px}
+.sign .h{font-weight:500}
+.sign small{color:var(--mute)}
+.sign .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.sign .bar b{display:block;height:100%;background:var(--teal2)}
+.sign button{min-height:40px;padding:6px 12px;font-size:15px;justify-content:center}
+.sign.rec{border-color:var(--coral);box-shadow:0 0 0 3px color-mix(in srgb,var(--coral) 30%,transparent)}
+.add{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:14px;background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:14px}
+.add label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.add input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:8px 12px;background:var(--bg);color:var(--ink);width:200px}
+.small{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="band">
+ <h1>שיחה אצל הרופא, בשפת הסימנים</h1>
+ <p class="note">מלמדים את המערכת סימנים אמיתיים, ואז היא מזהה אותם בזמן אמת וכותבת משפט בערבית. היא מזהה שתי ידיים וגם תנועה קצרה של היד. <b>אב טיפוס על נתונים שאתן מקליטות כאן, בלי שמירת וידאו: נשמרות רק נקודות הידיים.</b></p>
+
+ <div class="grid">
+  <div>
+   <div class="stage" id="stage">
+    <div id="empty"><div style="font-weight:700;font-size:18px">לחצו על "מצלמה חיה"</div><div style="font-size:14px">פלג גוף עליון מול המצלמה, רקע פשוט ואור טוב</div></div>
+    <video id="vid" playsinline muted hidden></video>
+    <canvas id="cv"></canvas>
+    <div id="chip"></div>
+    <div id="count"></div>
+    <div id="status">המודל נטען…</div>
+   </div>
+   <div class="ctrls">
+    <button class="primary" id="cam" type="button">מצלמה חיה</button>
+    <div class="mode" role="group" aria-label="מצב"><button id="mTrain" type="button" aria-pressed="true">לימוד</button><button id="mRec" type="button" aria-pressed="false">זיהוי</button></div>
+   </div>
+   <p id="msg" role="status"></p>
+  </div>
+  <div class="panel">
+   <h2>מה המטופל אומר</h2>
+   <div class="bub"><p class="ar" id="arOut">…</p><p class="he" id="heOut">המשפט יופיע כאן</p></div>
+   <p class="last" id="last">הסימן האחרון: <b>אין עדיין</b></p>
+   <div class="ctrls" style="margin:0"><button id="speak" type="button">השמעה בקול</button><button id="undo" type="button">מחיקת מילה</button><button id="clear" type="button">משפט חדש</button></div>
+   <p class="small">במצב זיהוי, מבצעים סימן ומחזיקים אותו רגע. כל סימן שמזוהה נוסף למשפט.</p>
+  </div>
+ </div>
+
+ <h2 style="margin-top:30px">ספריית הסימנים</h2>
+ <p class="note">לכל סימן: לוחצים "הקלטה", מחכים לספירה ומבצעים את הסימן במשך 3 שניות, כולל התנועה שלו. מומלץ 3 הקלטות לכל סימן.</p>
+ <div id="lib"></div>
+ <form class="add" id="addF">
+  <label>המילה בערבית<input id="addAr" required dir="rtl" lang="ar" autocomplete="off"></label>
+  <label>בעברית<input id="addHe" required autocomplete="off"></label>
+  <button type="submit">הוספת סימן</button>
+ </form>
+ <div class="ctrls">
+  <button id="save" type="button">שמירת הלימוד לקובץ</button>
+  <label class="btn">טעינת לימוד מקובץ<input id="load" type="file" accept=".json,application/json"></label>
+  <button id="reset" type="button">מחיקת כל הלימוד</button>
+ </div>
+ <p class="small">הקובץ מכיל רק מספרים של נקודות הידיים, בלי תמונה. מילים ושיוך לסימנים: לפי סרטוני הלימוד ששלחתן, לאימות מול דוברי שפת הסימנים.</p>
+</div>
+
+<script>
+{
+const NUM=[['1','واحد','אחת'],['2','اثنان','שתיים'],['3','ثلاثة','שלוש'],['4','أربعة','ארבע'],['5','خمسة','חמש'],['6','ستة','שש'],['7','سبعة','שבע'],['8','ثمانية','שמונה'],['9','تسعة','תשע'],['10','عشرة','עשר']];
+const MED=[['pain','ألم','כאב'],['head','صداع','כאב ראש'],['fever','حمى','חום'],['flu','زكام','צינון'],['allergy','حساسية','אלרגיה'],['med','دواء','תרופה'],['panadol','حبّة مسكّن','משכך כאבים'],['more','أكثر من','יותר מ'],['less','أقل من','פחות מ'],['day','يوم','יום']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const vid=$('vid'),cv=$('cv'),ctx=cv.getContext('2d');
+const BASE=location.hostname==='localhost'?'mp/':'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/';
+const KEY='psl-doctor-v1',DIM=176;
+let hands=null,ready=false,busy=false,running=false,mode='train',recording=null,stable=null,stableN=0,last=null,lastAt=0,sentence=[],hist=[],frameNo=0;
+let store={custom:[],data:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.data)store=s;}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(store));return true;}catch(e){say('הדפדפן מלא. שמרו את הלימוד לקובץ.');return false;}};
+const say=t=>$('msg').textContent=t;
+const signs=()=>[...NUM.map(s=>({id:s[0],ar:s[1],he:s[2],g:'מספרים'})),...MED.map(s=>({id:s[0],ar:s[1],he:s[2],g:'אצל הרופא'})),...store.custom.map(s=>({...s,g:'סימנים שהוספתן'}))];
+const find=id=>signs().find(s=>s.id===id);
+
+function renderLib(){
+ const groups={};signs().forEach(s=>(groups[s.g]=groups[s.g]||[]).push(s));
+ $('lib').innerHTML=Object.entries(groups).map(([g,list])=>`<h3>${esc(g)}</h3><div class="train">`+list.map(s=>{const n=(store.data[s.id]||[]).length;
+  return `<div class="sign" id="sg-${esc(s.id)}"><div class="ar">${esc(s.ar)}</div><div class="h">${esc(s.he)}</div><small>${n} דוגמאות</small><div class="bar"><b style="width:${Math.min(100,n/90*100)}%"></b></div><button type="button" data-rec="${esc(s.id)}">הקלטה</button></div>`;}).join('')+`</div>`).join('');
+}
+renderLib();
+
+// features: per hand (right slot, left slot) wrist-centred and palm-scaled, wrist offset between hands,
+// plus motion of wrist and fingertips over the last ~0.2s and ~0.4s
+const KEYPTS=[0,4,8,12,16,20];
+function handVec(L){const w=L[0],s=Math.hypot(L[9].x-w.x,L[9].y-w.y)||1e-6;const v=[];for(const p of L)v.push((p.x-w.x)/s,(p.y-w.y)/s,(p.z-w.z)/s);return {v,w,s};}
+function frameFeat(res){
+ const out={R:null,L:null};
+ (res.multiHandLandmarks||[]).forEach((L,i)=>{const lab=(res.multiHandedness&&res.multiHandedness[i]&&res.multiHandedness[i].label)||'Right';out[lab==='Left'?'L':'R']=L;});
+ if(!out.R&&!out.L)return null;
+ const ref=out.R||out.L, s=Math.hypot(ref[9].x-ref[0].x,ref[9].y-ref[0].y)||1e-6;
+ const shape=[];for(const k of ['R','L']){if(out[k])shape.push(...handVec(out[k]).v);else for(let i=0;i<63;i++)shape.push(0);}
+ const rel=(out.R&&out.L)?[(out.L[0].x-out.R[0].x)/s,(out.L[0].y-out.R[0].y)/s]:[0,0];
+ const pts=[];for(const k of ['R','L'])for(const i of KEYPTS){const p=out[k]?out[k][i]:null;pts.push(p?p.x/s:0,p?p.y/s:0,p?1:0);}
+ return {shape,rel,pts};
+}
+function fullFeat(){
+ const n=hist.length;if(!n)return null;
+ const cur=hist[n-1],a=hist[Math.max(0,n-7)],b=hist[Math.max(0,n-13)],m=[];
+ for(const ref of [a,b])for(let i=0;i<cur.pts.length;i+=3){const ok=cur.pts[i+2]&&ref.pts[i+2];m.push(ok?(cur.pts[i]-ref.pts[i])*1.5:0,ok?(cur.pts[i+1]-ref.pts[i+1])*1.5:0);}
+ const f=[...cur.shape,...cur.rel,...m];
+ return f.map(x=>Math.round(x*1000)/1000);
+}
+function dist(a,b){let d=0;for(let i=0;i<a.length;i++){const t=a[i]-b[i];d+=t*t;}return Math.sqrt(d);}
+function knn(f){
+ const all=[];for(const k in store.data)for(const v of store.data[k])if(v.length===f.length)all.push([dist(f,v),k]);
+ if(all.length<30)return null;
+ all.sort((a,b)=>a[0]-b[0]);const top=all.slice(0,9),votes={};
+ top.forEach(([d,k])=>votes[k]=(votes[k]||0)+1/(d+.05));
+ const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];
+ if(top[0][0]>2.4)return null;
+ const share=best[1]/Object.values(votes).reduce((a,b)=>a+b,0);
+ return share>.6?best[0]:null;
+}
+
+const LINKS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function fit(){const r=cv.getBoundingClientRect(),k=window.devicePixelRatio||1;cv.width=Math.round(r.width*k);cv.height=Math.round(r.height*k);}
+const ro=new ResizeObserver(fit);ro.observe($('stage'));
+function draw(all){
+ ctx.clearRect(0,0,cv.width,cv.height);if(!all||!all.length)return;
+ const W=vid.videoWidth,H=vid.videoHeight,r=cv.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H),ox=(r.width-W*s)/2,oy=(r.height-H*s)/2,k=cv.width/r.width;
+ all.forEach((L,h)=>{const P=L.map(p=>[(ox+p.x*W*s)*k,(oy+p.y*H*s)*k]);
+  ctx.lineWidth=4*k;ctx.strokeStyle=h?'#E8664A':'#2BB3A3';ctx.lineCap='round';
+  LINKS.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(...P[a]);ctx.lineTo(...P[b]);ctx.stroke();});
+  ctx.fillStyle='#FFF3E6';P.forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],4.5*k,0,7);ctx.fill();});});
+}
+function renderSentence(){
+ const words=sentence.map(find).filter(Boolean);
+ $('arOut').textContent=words.length?words.map(w=>w.ar).join(' '):'…';
+ $('heOut').textContent=words.length?words.map(w=>w.he).join(' · '):'המשפט יופיע כאן';
+}
+function commit(id){const s=find(id);if(!s)return;sentence.push(id);renderSentence();$('last').innerHTML='הסימן האחרון: <b></b>';$('last').querySelector('b').textContent=s.ar+' · '+s.he;}
+
+function onResults(res){
+ busy=false;frameNo++;
+ draw(res.multiHandLandmarks);
+ const ff=frameFeat(res);
+ if(!ff){hist=[];$('chip').style.display='none';stableN=0;return;}
+ hist.push(ff);if(hist.length>13)hist.shift();
+ const f=fullFeat();
+ if(recording&&recording.on){if(frameNo%2===0)(store.data[recording.id]=store.data[recording.id]||[]).push(f);return;}
+ if(mode!=='rec')return;
+ const id=knn(f),s=id&&find(id);
+ $('chip').style.display='block';$('chip').textContent=s?('מזוהה: '+s.ar):'לא מזוהה';
+ if(!id){stableN=0;return;}
+ if(id===stable)stableN++;else{stable=id;stableN=1;}
+ const now=performance.now();
+ if(stableN===10&&(id!==last||now-lastAt>2500)){last=id;lastAt=now;commit(id);}
+}
+async function loop(){
+ if(!running)return;
+ if(ready&&!busy&&vid.readyState>=2){busy=true;try{await hands.send({image:vid});}catch(e){busy=false;}}
+ requestAnimationFrame(loop);
+}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
+loadScript(BASE+'hands.js').then(async()=>{
+ hands=new Hands({locateFile:f=>BASE+f});
+ hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.5});
+ hands.onResults(onResults);await hands.initialize();ready=true;$('status').textContent='המודל מוכן';
+}).catch(()=>{$('status').textContent='המודל לא נטען';say('לא הצלחנו לטעון את מודל זיהוי היד. בדקו חיבור לאינטרנט ורעננו.');});
+
+$('cam').addEventListener('click',async()=>{
+ say('');
+ try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});
+  vid.srcObject=st;vid.hidden=false;$('empty').hidden=true;vid.style.transform=cv.style.transform='scaleX(-1)';await vid.play();running=true;loop();
+ }catch(e){say('המצלמה לא נפתחה. אשרו לדפדפן גישה למצלמה ונסו שוב.');}
+});
+function setMode(m){mode=m;$('mTrain').setAttribute('aria-pressed',m==='train');$('mRec').setAttribute('aria-pressed',m==='rec');$('chip').style.display='none';stableN=0;
+ if(m==='rec'){const ok=signs().filter(s=>(store.data[s.id]||[]).length>=20).length;say(ok<2?'כדי לזהות צריך ללמד לפחות שני סימנים.':'');}}
+$('mTrain').addEventListener('click',()=>setMode('train'));
+$('mRec').addEventListener('click',()=>setMode('rec'));
+
+$('lib').addEventListener('click',e=>{
+ const b=e.target.closest('[data-rec]');if(!b)return;
+ if(!running){say('קודם מפעילים את המצלמה.');return;}
+ if(recording)return;
+ setMode('train');const id=b.dataset.rec,before=(store.data[id]||[]).length;recording={id,on:false};
+ const card=$('sg-'+id);card&&card.classList.add('rec');
+ let c=3;const cd=$('count');cd.style.display='flex';cd.textContent=c;
+ const t=setInterval(()=>{c--;if(c>0){cd.textContent=c;return;}clearInterval(t);cd.textContent='●';recording.on=true;
+  setTimeout(()=>{recording=null;cd.style.display='none';persist();renderLib();const got=(store.data[id]||[]).length-before;
+   say(got?`נשמרו ${got} דוגמאות ל"${find(id).he}".`:'לא זוהתה יד בזמן ההקלטה. נסו שוב, עם הידיים בתוך התמונה ובאור טוב.');},3000);},1000);
+});
+$('addF').addEventListener('submit',e=>{
+ e.preventDefault();const ar=$('addAr').value.trim(),he=$('addHe').value.trim();if(!ar||!he)return;
+ store.custom.push({id:'c'+Date.now(),ar,he});persist();renderLib();$('addAr').value='';$('addHe').value='';say(`נוסף הסימן "${he}". עכשיו מקליטים אותו.`);
+});
+$('save').addEventListener('click',()=>{
+ const blob=new Blob([JSON.stringify(store)],{type:'application/json'});const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='psl-doctor-training.json';document.body.appendChild(a);a.click();a.remove();
+});
+$('load').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());if(!d||typeof d.data!=='object')throw 0;
+  (d.custom||[]).forEach(c=>{if(c&&typeof c.id==='string'&&typeof c.ar==='string'&&typeof c.he==='string'&&!store.custom.some(x=>x.id===c.id))store.custom.push({id:c.id,ar:c.ar,he:c.he});});
+  for(const k in d.data){if(!find(k)||!Array.isArray(d.data[k]))continue;(store.data[k]=store.data[k]||[]).push(...d.data[k].filter(v=>Array.isArray(v)&&v.length===DIM&&v.every(Number.isFinite)));}
+  persist();renderLib();say('הלימוד נטען.');}catch(err){say('הקובץ לא נקרא. בחרו קובץ לימוד שנשמר מהעמוד הזה.');}
+ e.target.value='';
+});
+$('reset').addEventListener('click',()=>{const b=$('reset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='ללחוץ שוב כדי למחוק';setTimeout(()=>{b.dataset.sure='';b.textContent='מחיקת כל הלימוד';},3000);return;}
+ store={custom:[],data:{}};persist();renderLib();b.dataset.sure='';b.textContent='מחיקת כל הלימוד';say('הלימוד נמחק.');});
+$('undo').addEventListener('click',()=>{sentence.pop();renderSentence();});
+$('clear').addEventListener('click',()=>{sentence=[];last=null;renderSentence();$('last').innerHTML='הסימן האחרון: <b>אין עדיין</b>';});
+$('speak').addEventListener('click',()=>{
+ const words=sentence.map(find).filter(Boolean);if(!words.length){say('עדיין אין משפט להשמיע.');return;}
+ try{const u=new SpeechSynthesisUtterance(words.map(w=>w.ar).join('، '));u.lang='ar-SA';
+  const v=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.toLowerCase().startsWith('ar'));if(v)u.voice=v;else say('אין קול בערבית בדפדפן הזה, ייתכן שלא יישמע כלום.');
+  speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){say('הדפדפן לא מאפשר השמעה בקול.');}
+});
+}
+</script>
+</body>
+</html>
