@@ -29,6 +29,7 @@ h3{font-size:17px;margin:18px 0 8px;color:var(--mute);font-weight:700}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#CFE9E5;text-align:center;padding:24px}
 #empty[hidden]{display:none}
+[hidden]{display:none!important}
 #chip{position:absolute;top:14px;inset-inline-start:14px;background:rgba(255,255,255,.95);color:#22161A;border-radius:999px;padding:6px 14px;font-weight:700;display:none}
 #count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:120px;font-weight:800;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.5)}
 #status{position:absolute;bottom:12px;inset-inline-end:14px;color:#CFE9E5;font-size:13px}
@@ -68,6 +69,15 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid var
  <h1>שיחה אצל הרופא, בשפת הסימנים</h1>
  <p class="note">מלמדים את המערכת סימנים אמיתיים, ואז היא מזהה אותם בזמן אמת וכותבת משפט בערבית. היא מזהה שתי ידיים וגם תנועה קצרה של היד. <b>אב טיפוס על נתונים שאתן מקליטות כאן, בלי שמירת וידאו: נשמרות רק נקודות הידיים.</b></p>
 
+ <div id="tryBox" hidden style="margin-top:16px;background:var(--card);border:2px solid var(--teal2);border-radius:18px;padding:14px 18px">
+  <strong style="font-size:18px">נסו בעצמכם: 3 סימנים</strong>
+  <ol style="margin:8px 0 0;padding-inline-start:22px">
+   <li><b>חום</b> (حمى): כף היד על המצח</li>
+   <li><b>חמש</b> (خمسة): כף יד פתוחה, חמש אצבעות</li>
+   <li><b>אחת</b> (واحد): אצבע אחת למעלה</li>
+  </ol>
+  <p class="small" style="margin:6px 0 0">לוחצים "מצלמה חיה", מבצעים סימן ומחזיקים אותו רגע. המערכת למדה מעט דוגמאות מאדם אחד, ולכן אצל אחרים היא עלולה לטעות לפעמים.</p>
+ </div>
  <div class="grid">
   <div>
    <div class="stage" id="stage">
@@ -93,6 +103,7 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid var
   </div>
  </div>
 
+ <div id="libWrap">
  <h2 style="margin-top:30px">ספריית הסימנים</h2>
  <p class="note">לכל סימן: לוחצים "הקלטה", מחכים לספירה ומבצעים את הסימן במשך 3 שניות, כולל התנועה שלו. מומלץ 3 הקלטות לכל סימן.</p>
  <div id="lib"></div>
@@ -108,6 +119,7 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid var
   <button id="reset" type="button">מחיקת כל הלימוד</button>
  </div>
  <p class="small">הקובץ מכיל רק מספרים של נקודות הידיים, בלי תמונה. מילים ושיוך לסימנים: לפי סרטוני הלימוד ששלחתן, לאימות מול דוברי שפת הסימנים.</p>
+ </div>
 </div>
 
 <script>
@@ -122,7 +134,7 @@ const KEY='psl-doctor-v1',DIM=176;
 let hands=null,ready=false,busy=false,running=false,mode='train',recording=null,stable=null,stableN=0,last=null,lastAt=0,sentence=[],hist=[],frameNo=0;
 let store={custom:[],data:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.data)store=s;}catch(e){}
-const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(store));return true;}catch(e){say('הדפדפן מלא. שמרו את הלימוד לקובץ.');return false;}};
+const persist=()=>{if(location.hash==='#try')return true;try{localStorage.setItem(KEY,JSON.stringify(store));return true;}catch(e){say('הדפדפן מלא. שמרו את הלימוד לקובץ.');return false;}};
 const say=t=>$('msg').textContent=t;
 const signs=()=>[...NUM.map(s=>({id:s[0],ar:s[1],he:s[2],g:'מספרים'})),...MED.map(s=>({id:s[0],ar:s[1],he:s[2],g:'אצל הרופא'})),...store.custom.map(s=>({...s,g:'סימנים שהוספתן'}))];
 const find=id=>signs().find(s=>s.id===id);
@@ -260,7 +272,10 @@ async function loadShared(manual){
  catch(e){if(manual)say('הלימוד המשותף לא נמצא בכתובת הזו.');}
 }
 $('shared').addEventListener('click',()=>loadShared(true));
-if(!Object.values(store.data).some(v=>v&&v.length))loadShared(false);
+const visitor=location.hash==='#try';
+if(visitor){$('tryBox').hidden=false;$('libWrap').hidden=true;$('mTrain').closest('.mode').hidden=true;
+ store={custom:[],data:{}};loadShared(false).then(()=>setMode('rec'));}
+else if(!Object.values(store.data).some(v=>v&&v.length))loadShared(false);
 $('undo').addEventListener('click',()=>{sentence.pop();renderSentence();});
 $('clear').addEventListener('click',()=>{sentence=[];last=null;renderSentence();$('last').innerHTML='הסימן האחרון: <b>אין עדיין</b>';});
 $('speak').addEventListener('click',()=>{
