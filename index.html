@@ -104,6 +104,7 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid var
  <div class="ctrls">
   <button id="save" type="button">שמירת הלימוד לקובץ</button>
   <label class="btn">טעינת לימוד מקובץ<input id="load" type="file" accept=".json,application/json"></label>
+  <button id="shared" type="button">טעינת הלימוד המשותף</button>
   <button id="reset" type="button">מחיקת כל הלימוד</button>
  </div>
  <p class="small">הקובץ מכיל רק מספרים של נקודות הידיים, בלי תמונה. מילים ושיוך לסימנים: לפי סרטוני הלימוד ששלחתן, לאימות מול דוברי שפת הסימנים.</p>
@@ -161,7 +162,7 @@ function knn(f){
  all.sort((a,b)=>a[0]-b[0]);const top=all.slice(0,9),votes={};
  top.forEach(([d,k])=>votes[k]=(votes[k]||0)+1/(d+.05));
  const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];
- if(top[0][0]>2.4)return null;
+ if(top[0][0]>3.5)return null;
  const share=best[1]/Object.values(votes).reduce((a,b)=>a+b,0);
  return share>.6?best[0]:null;
 }
@@ -252,6 +253,14 @@ $('load').addEventListener('change',async e=>{
 });
 $('reset').addEventListener('click',()=>{const b=$('reset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='ללחוץ שוב כדי למחוק';setTimeout(()=>{b.dataset.sure='';b.textContent='מחיקת כל הלימוד';},3000);return;}
  store={custom:[],data:{}};persist();renderLib();b.dataset.sure='';b.textContent='מחיקת כל הלימוד';say('הלימוד נמחק.');});
+function mergeIn(d){let n=0;(d.custom||[]).forEach(c=>{if(c&&typeof c.id==='string'&&typeof c.ar==='string'&&typeof c.he==='string'&&!store.custom.some(x=>x.id===c.id))store.custom.push({id:c.id,ar:c.ar,he:c.he});});
+ for(const k in (d.data||{})){if(!find(k)||!Array.isArray(d.data[k]))continue;const ok=d.data[k].filter(v=>Array.isArray(v)&&v.length===DIM&&v.every(Number.isFinite));(store.data[k]=store.data[k]||[]).push(...ok);n+=ok.length;}return n;}
+async function loadShared(manual){
+ try{const r=await fetch('training.json',{cache:'no-store'});if(!r.ok)throw 0;const n=mergeIn(await r.json());persist();renderLib();if(manual||n)say(n?'הלימוד המשותף נטען. אפשר לעבור לזיהוי.':'');}
+ catch(e){if(manual)say('הלימוד המשותף לא נמצא בכתובת הזו.');}
+}
+$('shared').addEventListener('click',()=>loadShared(true));
+if(!Object.values(store.data).some(v=>v&&v.length))loadShared(false);
 $('undo').addEventListener('click',()=>{sentence.pop();renderSentence();});
 $('clear').addEventListener('click',()=>{sentence=[];last=null;renderSentence();$('last').innerHTML='הסימן האחרון: <b>אין עדיין</b>';});
 $('speak').addEventListener('click',()=>{
