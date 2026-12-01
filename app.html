@@ -55,6 +55,22 @@ dialog::backdrop{background:rgba(31,58,68,.35)}
 dialog h2{margin:0 0 8px;font-size:20px}
 dialog li{margin:4px 0}
 dialog button{font:inherit;font-weight:700;min-height:44px;width:100%;border-radius:14px;border:0;background:var(--turq);color:#fff;margin-top:12px}
+[hidden]{display:none!important}
+.mode{flex:1;display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;gap:6px;margin:0 12px 10px;background:rgba(255,255,255,.6);border-radius:16px;padding:4px}
+.tabs button{flex:1;font:inherit;font-weight:700;font-size:15px;min-height:44px;border:0;border-radius:12px;background:transparent;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected=true]{background:#fff;color:var(--turq);box-shadow:0 3px 10px rgba(79,140,170,.18)}
+.stagev video{transform:none;object-fit:contain;background:#fff}
+.card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:24px}
+.cardAr{font-family:"Noto Sans Arabic",Heebo,sans-serif;font-weight:700;font-size:clamp(40px,12vw,64px);color:#0F6E69;line-height:1.2}
+.cardHe{font-size:20px;font-weight:500}
+.cardNote{font-size:14px;color:var(--mute);max-width:30ch}
+.acts select{font:inherit;font-weight:700;min-height:48px;border-radius:16px;border:0;background:#EEF6FD;color:var(--ink);padding:0 12px;flex:0 0 auto}
+.type{display:flex;gap:8px;margin-top:10px}
+.type input{flex:1;font:inherit;font-size:16px;min-height:48px;border-radius:14px;border:2px solid #DCEFFC;padding:0 14px;color:var(--ink);background:#fff}
+.type button{font:inherit;font-weight:700;min-height:48px;border-radius:14px;border:0;background:var(--sky);color:#05304A;padding:0 16px}
+.heard{margin:8px 0 0;color:var(--mute);min-height:1.5em;font-size:15px}
+#mic.rec{background:var(--coral)}
 @media(prefers-reduced-motion:reduce){#chip{transition:none}}
 </style>
 </head>
@@ -64,6 +80,11 @@ dialog button{font:inherit;font-weight:700;min-height:44px;width:100%;border-rad
   <h1><svg viewBox="0 0 200 260" fill="#14A7A0"><rect x="44" y="118" width="122" height="122" rx="44"/><rect x="46" y="42" width="28" height="112" rx="14"/><rect x="78" y="22" width="28" height="128" rx="14"/><rect x="110" y="34" width="28" height="118" rx="14"/><rect x="142" y="66" width="26" height="92" rx="13"/><rect x="49" y="133" width="30" height="95" rx="15" transform="rotate(-32 64 228)"/></svg>שפת הסימנים</h1>
   <button class="ibtn" id="info" type="button" aria-label="אילו סימנים אפשר לנסות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.2"/></svg></button>
  </div>
+ <div class="tabs" role="tablist" aria-label="כיוון התרגום">
+  <button type="button" role="tab" id="tSign" aria-selected="true">סימנים ← כתב</button>
+  <button type="button" role="tab" id="tVoice" aria-selected="false">דיבור או כתב ← סימנים</button>
+ </div>
+ <div id="modeSign" class="mode">
  <div class="cam" id="cam">
   <video id="vid" playsinline muted></video>
   <canvas id="cv"></canvas>
@@ -86,6 +107,28 @@ dialog button{font:inherit;font-weight:700;min-height:44px;width:100%;border-rad
   <div id="status">טוען…</div>
  </div>
 </div>
+ <div id="modeVoice" class="mode" hidden>
+  <div class="cam stagev">
+   <video id="signVid" playsinline muted></video>
+   <div class="card" id="signCard"><div class="cardAr" id="cardAr">…</div><div class="cardHe" id="cardHe">אמרו או כתבו מילה, והסימן יופיע כאן</div><div class="cardNote" id="cardNote"></div></div>
+  </div>
+  <div class="hint"><span><b>حرارة</b> חום</span><span><b>خمسة</b> חמש</span><span><b>واحد</b> אחת</span></div>
+  <div class="sheet">
+   <div class="acts">
+    <button class="main" id="mic" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="micT">לדבר</span></button>
+    <select id="lang" aria-label="שפת הדיבור"><option value="ar-PS">ערבית</option><option value="he-IL">עברית</option></select>
+   </div>
+   <form class="type" id="typeF"><input id="typeIn" placeholder="או כתבו מילה, למשל حرارة או חום" autocomplete="off" aria-label="מילה לתרגום"><button type="submit">הצגה</button></form>
+   <p class="heard" id="heard"></p>
+   <div class="acts"><button id="replay" type="button">הצגה שוב</button><button id="vclear" type="button">ניקוי</button></div>
+  </div>
+ </div>
+</div>
+<dialog id="micDlg">
+ <h2>לפני שמפעילים את המיקרופון</h2>
+ <p style="margin:0">בן השיח: המיקרופון ייפתח כדי לתרגם את הדיבור לסימנים. הקול לא נשמר.</p>
+ <button type="button" id="micOk">אישור</button>
+</dialog>
 <dialog id="dlg">
  <h2>אילו סימנים אפשר לנסות?</h2>
  <ol><li><b>חום</b> (حرارة): כף היד על המצח</li><li><b>חמש</b> (خمسة): כף יד פתוחה</li><li><b>אחת</b> (واحد): אצבע אחת למעלה</li></ol>
@@ -188,6 +231,57 @@ $('undo').addEventListener('click',()=>{sentence.pop();render();});
 $('clear').addEventListener('click',()=>{sentence=[];last=null;render();$('auto').checked=false;});
 $('info').addEventListener('click',()=>$('dlg').showModal());
 $('dlgClose').addEventListener('click',()=>$('dlg').close());
+
+// ===== reverse direction: speech or text -> signs =====
+const WORDS={fever:['حرارة','سخونة','سخونه','حمى','حراره','חום','קדחת'],'5':['خمسة','خمسه','خمس','5','٥','חמש','חמישה'],'1':['واحد','وحده','واحدة','1','١','אחת','אחד'],
+ '2':['اثنان','اثنين','تنين','2','٢','שתיים','שניים'],'3':['ثلاثة','ثلاث','تلاتة','3','٣','שלוש'],'10':['عشرة','عشره','10','١٠','עשר'],
+ pain:['ألم','الم','وجع','כאב'],head:['صداع','وجع راس','כאב ראש'],panadol:['مسكن','حبة مسكن','بنادول','משכך כאבים','אקמול','פנדול'],
+ more:['أكثر','اكثر','יותר'],less:['أقل','اقل','פחות'],day:['يوم','يومين','יום'],med:['دواء','دوا','תרופה'],allergy:['حساسية','אלרגיה'],flu:['زكام','رشح','צינון','נזלת']};
+const norm=t=>String(t).toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[.,!?؟،]/g,' ').replace(/\s+/g,' ').trim();
+function findSigns(text){
+ const t=' '+norm(text)+' ',hits=[];
+ for(const id in WORDS)for(const w of WORDS[id]){const k=norm(w);let i=t.indexOf(' '+k+' ');if(i<0&&k.length>3)i=t.indexOf(k);if(i>=0){hits.push([i,id]);break;}}
+ hits.sort((a,b)=>a[0]-b[0]);return hits.map(h=>h[1]);
+}
+const sv=$('signVid'),haveClip={};let queue=[],shown=[],qBusy=false;
+function clipFor(id){if(id in haveClip)return Promise.resolve(haveClip[id]);
+ return fetch('signs/'+encodeURIComponent(id)+'.mp4',{method:'HEAD'}).then(r=>haveClip[id]=r.ok).catch(()=>haveClip[id]=false);}
+async function showSign(id){
+ const l=label(id);if(!l)return;
+ $('cardAr').textContent=l[0];$('cardHe').textContent=l[1];
+ if(await clipFor(id)){
+  $('signCard').hidden=true;sv.hidden=false;sv.src='signs/'+encodeURIComponent(id)+'.mp4';
+  await new Promise(r=>{sv.onended=r;sv.onerror=r;sv.play().catch(r);});
+  await new Promise(r=>setTimeout(r,250));
+ }else{
+  sv.hidden=true;$('signCard').hidden=false;$('cardNote').textContent='סרטון הסימן עוד לא הוקלט';
+  await new Promise(r=>setTimeout(r,1600));
+ }
+}
+async function runQueue(){if(qBusy)return;qBusy=true;while(queue.length){await showSign(queue.shift());}qBusy=false;}
+function handleText(text){
+ const ids=findSigns(text);
+ $('heard').textContent=text?('נשמע: '+text):'';
+ if(!ids.length){sv.hidden=true;$('signCard').hidden=false;$('cardAr').textContent='…';$('cardHe').textContent='לא מצאנו סימן למילה הזו';$('cardNote').textContent='אפשר לנסות: حرارة, خمسة, واحد';return;}
+ shown=ids.slice();queue.push(...ids);runQueue();
+}
+$('typeF').addEventListener('submit',e=>{e.preventDefault();const v=$('typeIn').value.trim();if(v){handleText(v);$('typeIn').value='';}});
+$('replay').addEventListener('click',()=>{if(shown.length){queue=shown.slice();runQueue();}});
+$('vclear').addEventListener('click',()=>{queue=[];shown=[];sv.pause();sv.hidden=true;$('signCard').hidden=false;$('cardAr').textContent='…';$('cardHe').textContent='אמרו או כתבו מילה, והסימן יופיע כאן';$('cardNote').textContent='';$('heard').textContent='';});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,micOk=false,listening=false;
+function startMic(){
+ if(!SR){$('heard').textContent='הדפדפן הזה לא תומך בזיהוי דיבור. אפשר לכתוב מילה.';return;}
+ rec=new SR();rec.lang=$('lang').value;rec.interimResults=false;rec.maxAlternatives=1;rec.continuous=false;
+ rec.onresult=e=>{handleText(e.results[0][0].transcript);};
+ rec.onerror=e=>{$('heard').textContent=e.error==='not-allowed'?'אין גישה למיקרופון. אשרו גישה בדפדפן.':'לא שמענו. נסו שוב.';};
+ rec.onend=()=>{listening=false;$('mic').classList.remove('rec');$('micT').textContent='לדבר';};
+ try{rec.start();listening=true;$('mic').classList.add('rec');$('micT').textContent='מקשיבים…';}catch(e){}
+}
+$('mic').addEventListener('click',()=>{if(listening){rec&&rec.stop();return;}if(!micOk){$('micDlg').showModal();return;}startMic();});
+$('micOk').addEventListener('click',()=>{micOk=true;$('micDlg').close();startMic();});
+function setTab(v){$('tSign').setAttribute('aria-selected',!v);$('tVoice').setAttribute('aria-selected',v);$('modeSign').hidden=v;$('modeVoice').hidden=!v;}
+$('tSign').addEventListener('click',()=>setTab(false));
+$('tVoice').addEventListener('click',()=>setTab(true));
 }
 </script>
 </body>
