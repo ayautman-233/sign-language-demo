@@ -60,7 +60,7 @@ dialog button{font:inherit;font-weight:700;min-height:44px;width:100%;border-rad
 .tabs{display:flex;gap:6px;margin:0 12px 10px;background:rgba(255,255,255,.6);border-radius:16px;padding:4px}
 .tabs button{flex:1;font:inherit;font-weight:700;font-size:15px;min-height:44px;border:0;border-radius:12px;background:transparent;color:var(--mute);cursor:pointer}
 .tabs button[aria-selected=true]{background:#fff;color:var(--turq);box-shadow:0 3px 10px rgba(79,140,170,.18)}
-.stagev video{transform:none;object-fit:contain;background:#fff}
+.stagev canvas{position:absolute;inset:0;width:100%;height:100%;transform:none}
 .card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:24px}
 .cardAr{font-family:"Noto Sans Arabic",Heebo,sans-serif;font-weight:700;font-size:clamp(40px,12vw,64px);color:#0F6E69;line-height:1.2}
 .cardHe{font-size:20px;font-weight:500}
@@ -109,7 +109,7 @@ dialog button{font:inherit;font-weight:700;min-height:44px;width:100%;border-rad
 </div>
  <div id="modeVoice" class="mode" hidden>
   <div class="cam stagev">
-   <video id="signVid" playsinline muted></video>
+   <canvas id="avCv" hidden></canvas>
    <div class="card" id="signCard"><div class="cardAr" id="cardAr">…</div><div class="cardHe" id="cardHe">אמרו או כתבו מילה, והסימן יופיע כאן</div><div class="cardNote" id="cardNote"></div></div>
   </div>
   <div class="hint"><span><b>حرارة</b> חום</span><span><b>خمسة</b> חמש</span><span><b>واحد</b> אחת</span></div>
@@ -135,6 +135,7 @@ dialog button{font:inherit;font-weight:700;min-height:44px;width:100%;border-rad
  <p style="color:#6E5F60;font-size:14px;margin:8px 0 0">אב טיפוס של פרויקט שפת הסימנים. המערכת למדה מעט דוגמאות, ולכן היא עלולה לטעות לפעמים. הווידאו לא נשמר.</p>
  <button type="button" id="dlgClose">הבנתי</button>
 </dialog>
+<script src="avatar.js"></script>
 <script>
 {
 const SIGNS={'1':['واحد','אחת'],'2':['اثنان','שתיים'],'3':['ثلاثة','שלוש'],'4':['أربعة','ארבע'],'5':['خمسة','חמש'],'6':['ستة','שש'],'7':['سبعة','שבע'],'8':['ثمانية','שמונה'],'9':['تسعة','תשע'],'10':['عشرة','עשר'],
@@ -243,31 +244,37 @@ function findSigns(text){
  for(const id in WORDS)for(const w of WORDS[id]){const k=norm(w);let i=t.indexOf(' '+k+' ');if(i<0&&k.length>3)i=t.indexOf(k);if(i>=0){hits.push([i,id]);break;}}
  hits.sort((a,b)=>a[0]-b[0]);return hits.map(h=>h[1]);
 }
-const sv=$('signVid'),haveClip={};let queue=[],shown=[],qBusy=false;
-function clipFor(id){if(id in haveClip)return Promise.resolve(haveClip[id]);
- return fetch('signs/'+encodeURIComponent(id)+'.mp4',{method:'HEAD'}).then(r=>haveClip[id]=r.ok).catch(()=>haveClip[id]=false);}
-async function showSign(id){
+const av=$('avCv'),avCache={};let queue=[],shown=[],qBusy=false,gen=0;
+function motionFor(id){if(id in avCache)return Promise.resolve(avCache[id]);
+ return fetch('signs/'+encodeURIComponent(id)+'.json').then(r=>r.ok?r.json():null).then(d=>avCache[id]=(d&&Array.isArray(d.frames)&&d.frames.length)?d:null).catch(()=>avCache[id]=null);}
+function fitAv(){const r=av.getBoundingClientRect(),k=window.devicePixelRatio||1;av.width=Math.round(r.width*k);av.height=Math.round(r.height*k);}
+async function showSign(id,my){
  const l=label(id);if(!l)return;
  $('cardAr').textContent=l[0];$('cardHe').textContent=l[1];
- if(await clipFor(id)){
-  $('signCard').hidden=true;sv.hidden=false;sv.src='signs/'+encodeURIComponent(id)+'.mp4';
-  await new Promise(r=>{sv.onended=r;sv.onerror=r;sv.play().catch(r);});
-  await new Promise(r=>setTimeout(r,250));
+ const d=await motionFor(id);
+ if(d){
+  $('signCard').hidden=true;av.hidden=false;fitAv();const c=av.getContext('2d');
+  for(let i=0;i<d.frames.length;i++){if(my!==gen)return;drawAvatar(c,av.width,av.height,d.frames[i],d.aspect||.5625);
+   c.fillStyle='rgba(255,255,255,.88)';const fs=Math.round(av.width*.07);c.font='700 '+fs+'px "Noto Sans Arabic",Heebo,sans-serif';c.textAlign='center';
+   const tw=c.measureText(l[0]+'  ·  '+l[1]).width+fs*1.2;c.beginPath();c.roundRect((av.width-tw)/2,av.height-fs*2.1,tw,fs*1.6,fs*.8);c.fill();
+   c.fillStyle='#0F6E69';c.fillText(l[0]+'  ·  '+l[1],av.width/2,av.height-fs*.95);
+   await new Promise(r=>setTimeout(r,1000/(d.fps||15)));}
+  await new Promise(r=>setTimeout(r,400));
  }else{
-  sv.hidden=true;$('signCard').hidden=false;$('cardNote').textContent='סרטון הסימן עוד לא הוקלט';
+  av.hidden=true;$('signCard').hidden=false;$('cardNote').textContent='האווטאר לסימן הזה עוד לא הוקלט';
   await new Promise(r=>setTimeout(r,1600));
  }
 }
-async function runQueue(){if(qBusy)return;qBusy=true;while(queue.length){await showSign(queue.shift());}qBusy=false;}
+async function runQueue(){if(qBusy)return;qBusy=true;const my=gen;while(queue.length&&my===gen){await showSign(queue.shift(),my);}qBusy=false;if(queue.length)runQueue();}
 function handleText(text){
  const ids=findSigns(text);
  $('heard').textContent=text?('נשמע: '+text):'';
- if(!ids.length){sv.hidden=true;$('signCard').hidden=false;$('cardAr').textContent='…';$('cardHe').textContent='לא מצאנו סימן למילה הזו';$('cardNote').textContent='אפשר לנסות: حرارة, خمسة, واحد';return;}
+ if(!ids.length){av.hidden=true;$('signCard').hidden=false;$('cardAr').textContent='…';$('cardHe').textContent='לא מצאנו סימן למילה הזו';$('cardNote').textContent='אפשר לנסות: حرارة, خمسة, واحد';return;}
  shown=ids.slice();queue.push(...ids);runQueue();
 }
 $('typeF').addEventListener('submit',e=>{e.preventDefault();const v=$('typeIn').value.trim();if(v){handleText(v);$('typeIn').value='';}});
-$('replay').addEventListener('click',()=>{if(shown.length){queue=shown.slice();runQueue();}});
-$('vclear').addEventListener('click',()=>{queue=[];shown=[];sv.pause();sv.hidden=true;$('signCard').hidden=false;$('cardAr').textContent='…';$('cardHe').textContent='אמרו או כתבו מילה, והסימן יופיע כאן';$('cardNote').textContent='';$('heard').textContent='';});
+$('replay').addEventListener('click',()=>{if(shown.length){gen++;queue=shown.slice();setTimeout(runQueue,60);}});
+$('vclear').addEventListener('click',()=>{gen++;queue=[];shown=[];av.hidden=true;$('signCard').hidden=false;$('cardAr').textContent='…';$('cardHe').textContent='אמרו או כתבו מילה, והסימן יופיע כאן';$('cardNote').textContent='';$('heard').textContent='';});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,micOk=false,listening=false;
 function startMic(){
  if(!SR){$('heard').textContent='הדפדפן הזה לא תומך בזיהוי דיבור. אפשר לכתוב מילה.';return;}
