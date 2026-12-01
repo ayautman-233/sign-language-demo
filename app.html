@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E2E30">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>שפת הסימנים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Noto+Sans+Arabic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a finished app, calm and confident
+   IDEA: the app's conversation screen: camera on top, the sentence below
+   PICTURE: the live camera with the hands drawn on it
+   COLOUR and TYPE: deep teal app shell, sand sheet, coral accent; Heebo + Noto Sans Arabic
+   LAYOUT: full height column: bar, camera, answer sheet */
+:root{--teal:#167D74;--teal2:#2BB3A3;--coral:#E8664A;--ink:#22161A;--sand:#FBF3EA;--mute:#6E5F60;--shell:#0E2E30}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--shell);color:#fff;font:16px/1.5 Heebo,system-ui,sans-serif;overflow:hidden}
+.app{height:100dvh;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.bar h1{margin:0;font-size:22px;font-weight:800;display:flex;align-items:center;gap:10px}
+.bar h1 svg{width:26px;height:34px}
+.ibtn{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;cursor:pointer}
+.ibtn svg{width:22px;height:22px}
+.cam{position:relative;flex:1;margin:0 12px;border-radius:24px;overflow:hidden;background:#0A2224}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#chip{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.95);color:var(--ink);border-radius:999px;padding:6px 16px;font-weight:700;font-size:16px;opacity:0;transition:opacity .2s;white-space:nowrap}
+#chip.on{opacity:1}
+#chip.ok{background:var(--coral);color:#fff}
+.start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+.start[hidden]{display:none}
+.start button{font:inherit;font-weight:800;font-size:20px;min-height:56px;padding:12px 30px;border-radius:999px;border:0;background:var(--teal2);color:#05201c;cursor:pointer}
+.start p{margin:0;color:#BFE2DD;max-width:30ch}
+.hint{display:flex;gap:8px;justify-content:center;padding:10px 12px 0;flex-wrap:wrap}
+.hint span{background:rgba(255,255,255,.1);border-radius:999px;padding:4px 12px;font-size:14px;color:#D7EEEA}
+.hint b{color:#fff}
+.sheet{background:var(--sand);color:var(--ink);border-radius:26px 26px 0 0;margin-top:12px;padding:16px 18px 18px}
+.ar{font-family:"Noto Sans Arabic",Heebo,sans-serif;font-weight:700;font-size:clamp(26px,7vw,36px);line-height:1.3;margin:0;min-height:1.3em}
+.he{margin:2px 0 0;color:var(--mute);font-size:17px;min-height:1.5em}
+.acts{display:flex;gap:10px;margin-top:12px}
+.acts button{flex:1;font:inherit;font-weight:700;font-size:16px;min-height:48px;border-radius:16px;border:2px solid var(--teal);background:transparent;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.acts button.main{background:var(--teal);color:#fff}
+.acts svg{width:20px;height:20px}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+#status{font-size:12px;color:var(--mute);margin-top:8px}
+dialog{border:0;border-radius:20px;padding:20px;max-width:340px;color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 8px;font-size:20px}
+dialog li{margin:4px 0}
+dialog button{font:inherit;font-weight:700;min-height:44px;width:100%;border-radius:12px;border:0;background:var(--teal);color:#fff;margin-top:12px}
+@media(prefers-reduced-motion:reduce){#chip{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="bar">
+  <h1><svg viewBox="0 0 200 260" fill="#2BB3A3"><rect x="44" y="118" width="122" height="122" rx="44"/><rect x="46" y="42" width="28" height="112" rx="14"/><rect x="78" y="22" width="28" height="128" rx="14"/><rect x="110" y="34" width="28" height="118" rx="14"/><rect x="142" y="66" width="26" height="92" rx="13"/><rect x="49" y="133" width="30" height="95" rx="15" transform="rotate(-32 64 228)"/></svg>שפת הסימנים</h1>
+  <button class="ibtn" id="info" type="button" aria-label="אילו סימנים אפשר לנסות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.2"/></svg></button>
+ </div>
+ <div class="cam" id="cam">
+  <video id="vid" playsinline muted></video>
+  <canvas id="cv"></canvas>
+  <div id="chip"></div>
+  <div class="start" id="start">
+   <button id="go" type="button">התחלת שיחה</button>
+   <p>מבצעים סימן מול המצלמה ומחזיקים אותו רגע</p>
+  </div>
+ </div>
+ <div class="hint"><span><b>חום</b> יד על המצח</span><span><b>חמש</b> כף יד פתוחה</span><span><b>אחת</b> אצבע אחת</span></div>
+ <div class="sheet">
+  <p class="ar" id="arOut">…</p>
+  <p class="he" id="heOut">התרגום יופיע כאן</p>
+  <div class="acts">
+   <button class="main" id="speak" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>השמעה</button>
+   <button id="undo" type="button">מחיקת מילה</button>
+   <button id="clear" type="button">שיחה חדשה</button>
+  </div>
+  <div id="status">טוען…</div>
+ </div>
+</div>
+<dialog id="dlg">
+ <h2>אילו סימנים אפשר לנסות?</h2>
+ <ol><li><b>חום</b> (حمى): כף היד על המצח</li><li><b>חמש</b> (خمسة): כף יד פתוחה</li><li><b>אחת</b> (واحد): אצבע אחת למעלה</li></ol>
+ <p style="color:#6E5F60;font-size:14px;margin:8px 0 0">אב טיפוס של פרויקט שפת הסימנים. המערכת למדה מעט דוגמאות, ולכן היא עלולה לטעות לפעמים. הווידאו לא נשמר.</p>
+ <button type="button" id="dlgClose">הבנתי</button>
+</dialog>
+<script>
+{
+const SIGNS={'1':['واحد','אחת'],'2':['اثنان','שתיים'],'3':['ثلاثة','שלוש'],'4':['أربعة','ארבע'],'5':['خمسة','חמש'],'6':['ستة','שש'],'7':['سبعة','שבע'],'8':['ثمانية','שמונה'],'9':['تسعة','תשע'],'10':['عشرة','עשר'],
+ pain:['ألم','כאב'],head:['صداع','כאב ראש'],fever:['حمى','חום'],flu:['زكام','צינון'],allergy:['حساسية','אלרגיה'],med:['دواء','תרופה'],panadol:['حبّة مسكّن','משכך כאבים'],more:['أكثر من','יותר מ'],less:['أقل من','פחות מ'],day:['يوم','יום']};
+const $=id=>document.getElementById(id);
+const vid=$('vid'),cv=$('cv'),ctx=cv.getContext('2d');
+const BASE=location.hostname==='localhost'?'mp/':'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/';
+const DIM=176,KEYPTS=[0,4,8,12,16,20];
+let hands=null,ready=false,busy=false,running=false,data={},custom={},hist=[],stable=null,stableN=0,last=null,lastAt=0,sentence=[];
+const label=id=>SIGNS[id]||custom[id];
+const status=t=>$('status').textContent=t;
+
+function handVec(L){const w=L[0],s=Math.hypot(L[9].x-w.x,L[9].y-w.y)||1e-6;const v=[];for(const p of L)v.push((p.x-w.x)/s,(p.y-w.y)/s,(p.z-w.z)/s);return v;}
+function frameFeat(res){
+ const out={R:null,L:null};
+ (res.multiHandLandmarks||[]).forEach((L,i)=>{const lab=(res.multiHandedness&&res.multiHandedness[i]&&res.multiHandedness[i].label)||'Right';out[lab==='Left'?'L':'R']=L;});
+ if(!out.R&&!out.L)return null;
+ const ref=out.R||out.L,s=Math.hypot(ref[9].x-ref[0].x,ref[9].y-ref[0].y)||1e-6;
+ const shape=[];for(const k of ['R','L']){if(out[k])shape.push(...handVec(out[k]));else for(let i=0;i<63;i++)shape.push(0);}
+ const rel=(out.R&&out.L)?[(out.L[0].x-out.R[0].x)/s,(out.L[0].y-out.R[0].y)/s]:[0,0];
+ const pts=[];for(const k of ['R','L'])for(const i of KEYPTS){const p=out[k]?out[k][i]:null;pts.push(p?p.x/s:0,p?p.y/s:0,p?1:0);}
+ return {shape,rel,pts};
+}
+function fullFeat(){
+ const n=hist.length,cur=hist[n-1],a=hist[Math.max(0,n-7)],b=hist[Math.max(0,n-13)],m=[];
+ for(const ref of [a,b])for(let i=0;i<cur.pts.length;i+=3){const ok=cur.pts[i+2]&&ref.pts[i+2];m.push(ok?(cur.pts[i]-ref.pts[i])*1.5:0,ok?(cur.pts[i+1]-ref.pts[i+1])*1.5:0);}
+ return [...cur.shape,...cur.rel,...m];
+}
+function dist(a,b){let d=0;for(let i=0;i<a.length;i++){const t=a[i]-b[i];d+=t*t;}return Math.sqrt(d);}
+function knn(f){
+ const all=[];for(const k in data)for(const v of data[k])all.push([dist(f,v),k]);
+ if(all.length<30)return null;
+ all.sort((a,b)=>a[0]-b[0]);const top=all.slice(0,9),votes={};
+ top.forEach(([d,k])=>votes[k]=(votes[k]||0)+1/(d+.05));
+ const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];
+ if(top[0][0]>3.5)return null;
+ return best[1]/Object.values(votes).reduce((a,b)=>a+b,0)>.6?best[0]:null;
+}
+const LINKS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function fit(){const r=cv.getBoundingClientRect(),k=window.devicePixelRatio||1;cv.width=Math.round(r.width*k);cv.height=Math.round(r.height*k);}
+const ro=new ResizeObserver(fit);ro.observe($('cam'));
+function draw(all){
+ ctx.clearRect(0,0,cv.width,cv.height);if(!all||!all.length||!vid.videoWidth)return;
+ const W=vid.videoWidth,H=vid.videoHeight,r=cv.getBoundingClientRect(),s=Math.max(r.width/W,r.height/H),ox=(r.width-W*s)/2,oy=(r.height-H*s)/2,k=cv.width/r.width;
+ all.forEach((L,h)=>{const P=L.map(p=>[(ox+p.x*W*s)*k,(oy+p.y*H*s)*k]);
+  ctx.lineWidth=4*k;ctx.strokeStyle=h?'#E8664A':'#2BB3A3';ctx.lineCap='round';
+  LINKS.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(...P[a]);ctx.lineTo(...P[b]);ctx.stroke();});
+  ctx.fillStyle='#FFF3E6';P.forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],4.5*k,0,7);ctx.fill();});});
+}
+function render(){
+ const w=sentence.map(label).filter(Boolean);
+ $('arOut').textContent=w.length?w.map(x=>x[0]).join(' '):'…';
+ $('heOut').textContent=w.length?w.map(x=>x[1]).join(' · '):'התרגום יופיע כאן';
+}
+let chipT=null;
+function chip(t,ok){const c=$('chip');c.textContent=t;c.className='on'+(ok?' ok':'');clearTimeout(chipT);chipT=setTimeout(()=>c.className='',ok?1400:700);}
+function onResults(res){
+ busy=false;draw(res.multiHandLandmarks);
+ const ff=frameFeat(res);
+ if(!ff){hist=[];stableN=0;return;}
+ hist.push(ff);if(hist.length>13)hist.shift();
+ const id=knn(fullFeat());
+ if(!id){stableN=0;return;}
+ if(id===stable)stableN++;else{stable=id;stableN=1;}
+ const now=performance.now();
+ if(stableN===10&&(id!==last||now-lastAt>2500)){last=id;lastAt=now;sentence.push(id);render();chip(label(id)[0]+' · '+label(id)[1],true);}
+}
+async function loop(){if(!running)return;if(ready&&!busy&&vid.readyState>=2){busy=true;try{await hands.send({image:vid});}catch(e){busy=false;}}requestAnimationFrame(loop);}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
+
+Promise.all([
+ fetch('training.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{(d.custom||[]).forEach(c=>{if(c&&typeof c.id==='string')custom[c.id]=[String(c.ar),String(c.he)];});
+  for(const k in (d.data||{}))if(label(k)&&Array.isArray(d.data[k]))data[k]=d.data[k].filter(v=>Array.isArray(v)&&v.length===DIM&&v.every(Number.isFinite));}),
+ loadScript(BASE+'hands.js').then(async()=>{hands=new Hands({locateFile:f=>BASE+f});hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.5});hands.onResults(onResults);await hands.initialize();})
+]).then(()=>{ready=true;status('מוכן. '+Object.keys(data).filter(k=>data[k].length).length+' סימנים זמינים');})
+ .catch(()=>status('לא הצלחנו לטעון. בדקו חיבור לאינטרנט ורעננו.'));
+
+$('go').addEventListener('click',async()=>{
+ try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});
+  vid.srcObject=st;await vid.play();$('start').hidden=true;running=true;loop();
+ }catch(e){$('start').querySelector('p').textContent='המצלמה לא נפתחה. אשרו גישה למצלמה בדפדפן ונסו שוב.';}
+});
+$('speak').addEventListener('click',()=>{
+ const w=sentence.map(label).filter(Boolean);if(!w.length){chip('עדיין אין מה להשמיע');return;}
+ try{const u=new SpeechSynthesisUtterance(w.map(x=>x[0]).join('، '));u.lang='ar-SA';
+  const v=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.toLowerCase().startsWith('ar'));if(v)u.voice=v;else chip('אין קול בערבית במכשיר הזה');
+  speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){chip('ההשמעה לא זמינה');}
+});
+$('undo').addEventListener('click',()=>{sentence.pop();render();});
+$('clear').addEventListener('click',()=>{sentence=[];last=null;render();});
+$('info').addEventListener('click',()=>$('dlg').showModal());
+$('dlgClose').addEventListener('click',()=>$('dlg').close());
+}
+</script>
+</body>
+</html>
