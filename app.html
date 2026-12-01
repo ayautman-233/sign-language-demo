@@ -44,6 +44,8 @@ html,body{margin:0;height:100%;background:var(--shell);color:#fff;font:16px/1.5 
 .acts button.main{background:var(--teal);color:#fff}
 .acts svg{width:20px;height:20px}
 button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.auto{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:500;min-height:44px;cursor:pointer}
+.auto input{width:22px;height:22px;accent-color:var(--teal)}
 #status{font-size:12px;color:var(--mute);margin-top:8px}
 dialog{border:0;border-radius:20px;padding:20px;max-width:340px;color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
@@ -77,6 +79,7 @@ dialog button{font:inherit;font-weight:700;min-height:44px;width:100%;border-rad
    <button id="undo" type="button">מחיקת מילה</button>
    <button id="clear" type="button">שיחה חדשה</button>
   </div>
+  <label class="auto"><input type="checkbox" id="auto"> השמעה אוטומטית של כל סימן</label>
   <div id="status">טוען…</div>
  </div>
 </div>
@@ -140,6 +143,15 @@ function render(){
  $('arOut').textContent=w.length?w.map(x=>x[0]).join(' '):'…';
  $('heOut').textContent=w.length?w.map(x=>x[1]).join(' · '):'התרגום יופיע כאן';
 }
+const clips={};
+function prepClips(){for(const id in data){const a=new Audio();a.preload='auto';a.addEventListener('canplaythrough',()=>clips[id]=a,{once:true});a.src='audio/'+encodeURIComponent(id)+'.mp3';}}
+function playClip(a){return new Promise(r=>{a.currentTime=0;a.onended=r;a.onerror=r;a.play().catch(r);});}
+function tts(text){return new Promise(r=>{try{const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';
+ const v=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.toLowerCase().startsWith('ar'));if(v)u.voice=v;else chip('אין קול בערבית במכשיר הזה');
+ u.onend=r;u.onerror=r;speechSynthesis.speak(u);}catch(e){r();}});}
+let speaking=0;
+async function sayIds(ids){const my=++speaking;try{speechSynthesis.cancel();}catch(e){}
+ for(const id of ids){if(my!==speaking)return;const l=label(id);if(!l)continue;if(clips[id])await playClip(clips[id]);else await tts(l[0]);}}
 let chipT=null;
 function chip(t,ok){const c=$('chip');c.textContent=t;c.className='on'+(ok?' ok':'');clearTimeout(chipT);chipT=setTimeout(()=>c.className='',ok?1400:700);}
 function onResults(res){
@@ -151,7 +163,7 @@ function onResults(res){
  if(!id){stableN=0;return;}
  if(id===stable)stableN++;else{stable=id;stableN=1;}
  const now=performance.now();
- if(stableN===10&&(id!==last||now-lastAt>2500)){last=id;lastAt=now;sentence.push(id);render();chip(label(id)[0]+' · '+label(id)[1],true);}
+ if(stableN===10&&(id!==last||now-lastAt>2500)){last=id;lastAt=now;sentence.push(id);render();chip(label(id)[0]+' · '+label(id)[1],true);if($('auto').checked)sayIds([id]);}
 }
 async function loop(){if(!running)return;if(ready&&!busy&&vid.readyState>=2){busy=true;try{await hands.send({image:vid});}catch(e){busy=false;}}requestAnimationFrame(loop);}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
@@ -160,7 +172,7 @@ Promise.all([
  fetch('training.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{(d.custom||[]).forEach(c=>{if(c&&typeof c.id==='string')custom[c.id]=[String(c.ar),String(c.he)];});
   for(const k in (d.data||{}))if(label(k)&&Array.isArray(d.data[k]))data[k]=d.data[k].filter(v=>Array.isArray(v)&&v.length===DIM&&v.every(Number.isFinite));}),
  loadScript(BASE+'hands.js').then(async()=>{hands=new Hands({locateFile:f=>BASE+f});hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.5});hands.onResults(onResults);await hands.initialize();})
-]).then(()=>{ready=true;status('מוכן. '+Object.keys(data).filter(k=>data[k].length).length+' סימנים זמינים');})
+]).then(()=>{ready=true;prepClips();status('מוכן. '+Object.keys(data).filter(k=>data[k].length).length+' סימנים זמינים');})
  .catch(()=>status('לא הצלחנו לטעון. בדקו חיבור לאינטרנט ורעננו.'));
 
 $('go').addEventListener('click',async()=>{
@@ -168,14 +180,9 @@ $('go').addEventListener('click',async()=>{
   vid.srcObject=st;await vid.play();$('start').hidden=true;running=true;loop();
  }catch(e){$('start').querySelector('p').textContent='המצלמה לא נפתחה. אשרו גישה למצלמה בדפדפן ונסו שוב.';}
 });
-$('speak').addEventListener('click',()=>{
- const w=sentence.map(label).filter(Boolean);if(!w.length){chip('עדיין אין מה להשמיע');return;}
- try{const u=new SpeechSynthesisUtterance(w.map(x=>x[0]).join('، '));u.lang='ar-SA';
-  const v=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.toLowerCase().startsWith('ar'));if(v)u.voice=v;else chip('אין קול בערבית במכשיר הזה');
-  speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){chip('ההשמעה לא זמינה');}
-});
+$('speak').addEventListener('click',()=>{if(!sentence.length){chip('עדיין אין מה להשמיע');return;}sayIds(sentence.slice());});
 $('undo').addEventListener('click',()=>{sentence.pop();render();});
-$('clear').addEventListener('click',()=>{sentence=[];last=null;render();});
+$('clear').addEventListener('click',()=>{sentence=[];last=null;render();$('auto').checked=false;});
 $('info').addEventListener('click',()=>$('dlg').showModal());
 $('dlgClose').addEventListener('click',()=>$('dlg').close());
 }
