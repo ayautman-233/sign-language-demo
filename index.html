@@ -72,7 +72,7 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid var
  <div id="tryBox" hidden style="margin-top:16px;background:var(--card);border:2px solid var(--teal2);border-radius:18px;padding:14px 18px">
   <strong style="font-size:18px">נסו בעצמכם: 3 סימנים</strong>
   <ol style="margin:8px 0 0;padding-inline-start:22px">
-   <li><b>חום</b> (حمى): כף היד על המצח</li>
+   <li><b>חום</b> (حرارة): כף היד על המצח</li>
    <li><b>חמש</b> (خمسة): כף יד פתוחה, חמש אצבעות</li>
    <li><b>אחת</b> (واحد): אצבע אחת למעלה</li>
   </ol>
@@ -125,7 +125,7 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid var
 <script>
 {
 const NUM=[['1','واحد','אחת'],['2','اثنان','שתיים'],['3','ثلاثة','שלוש'],['4','أربعة','ארבע'],['5','خمسة','חמש'],['6','ستة','שש'],['7','سبعة','שבע'],['8','ثمانية','שמונה'],['9','تسعة','תשע'],['10','عشرة','עשר']];
-const MED=[['pain','ألم','כאב'],['head','صداع','כאב ראש'],['fever','حمى','חום'],['flu','زكام','צינון'],['allergy','حساسية','אלרגיה'],['med','دواء','תרופה'],['panadol','حبّة مسكّن','משכך כאבים'],['more','أكثر من','יותר מ'],['less','أقل من','פחות מ'],['day','يوم','יום']];
+const MED=[['pain','ألم','כאב'],['head','صداع','כאב ראש'],['fever','حرارة','חום'],['flu','زكام','צינון'],['allergy','حساسية','אלרגיה'],['med','دواء','תרופה'],['panadol','حبّة مسكّن','משכך כאבים'],['more','أكثر من','יותר מ'],['less','أقل من','פחות מ'],['day','يوم','יום']];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const vid=$('vid'),cv=$('cv'),ctx=cv.getContext('2d');
